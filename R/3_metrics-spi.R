@@ -88,7 +88,7 @@ compute_spi_for_station = function(sid) {
         n_avail = length(clim_vec_clean)
         n_total = length(clim_vec)
 
-        if (n_avail < 3) {
+        if (n_avail < 10) {
           results[[label]] = NA_real_
           na_reasons = c(na_reasons, sprintf(
             "%s: only %d/%d valid clim years (missing data in %dd windows)",

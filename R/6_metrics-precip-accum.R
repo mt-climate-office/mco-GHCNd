@@ -70,7 +70,7 @@ compute_precip_for_station = function(sid) {
         )
 
         clim_vec_clean = clim_vec[!is.na(clim_vec)]
-        if (length(clim_vec_clean) < 3) next
+        if (length(clim_vec_clean) < 10) next
 
         # Raw current accumulation (note: this is NOT the last clim_vec element
         # for fixed:YYYY:YYYY when current year is outside the range)
