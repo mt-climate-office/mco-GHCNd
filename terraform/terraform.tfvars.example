@@ -7,7 +7,7 @@
 
 aws_region     = "us-east-2"
 aws_profile    = "mco"
-aws_account_id = "202533506375"
+aws_account_id = "123456789012"
 
 # Find these in AWS Console → VPC → Your VPCs
 vpc_id     = "vpc-XXXXXXXXXXXXXXXXX"

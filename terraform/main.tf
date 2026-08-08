@@ -20,14 +20,16 @@ terraform {
     }
   }
 
-  # Optional: store state in S3 for team collaboration
-  # Uncomment and configure if you want shared state
-  # backend "s3" {
-  #   bucket  = "mco-terraform-state"
-  #   key     = "mco-GHCNd/terraform.tfstate"
-  #   region  = "us-east-2"
-  #   profile = "mco"
-  # }
+  # Shared state bucket. The backend region is the BUCKET's region (us-west-2),
+  # independent of var.aws_region (us-east-2), where the resources live.
+  # Auth comes from the environment (AWS_PROFILE=mco locally, OIDC in CI).
+  backend "s3" {
+    bucket       = "mco-terraform-state"
+    key          = "mco-ghcnd/terraform.tfstate"
+    region       = "us-west-2"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 # The AWS provider — tells terraform which region and credentials to use

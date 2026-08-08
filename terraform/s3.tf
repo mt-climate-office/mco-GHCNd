@@ -10,9 +10,42 @@
 # ============================================================================
 
 resource "aws_s3_bucket" "output" {
-  bucket        = var.s3_bucket_name
-  force_destroy = true  # Allow terraform to delete bucket even with objects (for region migration)
-  tags          = local.common_tags
+  bucket = var.s3_bucket_name
+  tags   = local.common_tags
+
+  # This bucket is the public GHCNd archive. Never allow terraform to delete
+  # it out from under consumers — removing this block is a deliberate,
+  # reviewed act, not a flag flip. (force_destroy was removed 2026-08-08;
+  # it was a leftover from the us-west-2 → us-east-2 region migration.)
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Versioning protects the archive against accidental overwrite/delete of
+# objects; noncurrent versions are expired after 30 days to cap cost.
+resource "aws_s3_bucket_versioning" "output" {
+  bucket = aws_s3_bucket.output.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "output" {
+  bucket     = aws_s3_bucket.output.id
+  depends_on = [aws_s3_bucket_versioning.output]
+
+  rule {
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+  }
 }
 
 # Allow public reads (for web delivery of GeoJSON, CSV, etc.)
