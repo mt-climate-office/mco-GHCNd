@@ -367,7 +367,7 @@
     <h1>GHCNd Station Drought Monitoring Pipeline: Methods</h1>
     <p class="subtitle">Zachary H. Hoylman &mdash; Montana Climate Office, University of Montana</p>
     <div class="meta">
-      <span>Updated: <time id="doc-date">2026-07-16</time></span>
+      <span>Updated: <time id="doc-date">2026-12-10</time></span>
       <span>Version 1.1</span>
     </div>
   </header>
@@ -570,17 +570,17 @@
           <tr>
             <td><code>rolling:30</code></td>
             <td>Rolling 30-year window</td>
-            <td>Rolling 30-year window ending at the current year; tracks contemporary climatology (default). <code>rolling:N</code> generalizes to any window length.</td>
+            <td>The 30 complete years before the current year (in 2026: 1996&ndash;2025; from 1&nbsp;January 2027: 1997&ndash;2026); tracks contemporary climatology (default). <code>rolling:N</code> generalizes to any window length.</td>
           </tr>
           <tr>
             <td><code>fixed:1991:2020</code></td>
             <td>Fixed interval</td>
-            <td>WMO 1991&ndash;2020 standard normal</td>
+            <td>WMO 1991&ndash;2020 standard normal. If a fixed range covers the current year, the current year is dropped.</td>
           </tr>
           <tr>
             <td><code>full</code></td>
             <td>Full period of record</td>
-            <td>All years from <code>START_YEAR</code> to present; maximizes sample size</td>
+            <td>All years from <code>START_YEAR</code> through the year before the current year; maximizes sample size</td>
           </tr>
         </tbody>
       </table>
@@ -591,6 +591,11 @@
       year is assembled by extracting the rolling window sum (or mean) ending on the same
       calendar month-day as the most recent observation. This vector serves as input to the
       distribution fitting procedure for SPI, SPEI, and EDDI.
+    </p>
+    <p>
+      In every mode, the current year &mdash; the year of the station&rsquo;s most recent
+      observation &mdash; is excluded from its own reference period. The current value is
+      compared against a reference distribution built only from earlier years.
     </p>
 
     <div class="note">
@@ -759,12 +764,10 @@
     <p>
       A probability distribution (or empirical CDF) is then fitted to the reference distribution,
       and the current observation is evaluated against that fit to produce a standardized anomaly.
-      For <code>rolling:N</code> and <code>full</code> modes the current year is naturally part
-      of the reference distribution, so the current observation also appears as the last element
-      of the reference set. For <code>fixed:YYYY:YYYY</code> modes where the current year is
-      outside the fixed range, the current observation is external to the reference set and is
-      evaluated against (but not included in) the fitted distribution. Treating the current value
-      and the reference distribution as separate inputs ensures correct behavior in all modes.
+      In all modes (<code>rolling:N</code>, <code>full</code>, and
+      <code>fixed:YYYY:YYYY</code>) the current year is excluded from the reference years, so
+      the current observation is always external to the reference set: it is evaluated
+      against (but not included in) the fitted distribution.
     </p>
 
     <h4>Aggregation Timescales</h4>
@@ -906,7 +909,7 @@
               <td>Percentile</td>
               <td>F&#x0302;<sub>n</sub>( X<sub>W</sub> )</td>
               <td>0&ndash;1</td>
-              <td>Empirical ECDF rank within climatological sample</td>
+              <td>Fraction of reference years at or below the current value (0 for a record low, 1 for a record high)</td>
             </tr>
             <tr>
               <td>Accumulation</td>
@@ -1013,11 +1016,9 @@
           </div>
           where <em>i</em> is the rank of the aggregated ET<sub>0</sub> in the historical
           time series (i&nbsp;=&nbsp;1 for maximum ET<sub>0</sub>) and <em>n</em> is the
-          number of observations being ranked. When the reference period is rolling or
-          full-record, the current observation is the final member of the climatological
-          sample (<em>n</em> = sample size); under a fixed reference period that excludes
-          the current year, the current observation is appended to the sample and ranked
-          within the resulting <em>n</em>&nbsp;+&nbsp;1 values.
+          number of observations being ranked. Because the reference years never include
+          the current year, the current observation is always appended to the reference
+          sample and ranked within the resulting values (reference sample size&nbsp;+&nbsp;1).
           Because rank 1 = highest demand, <em>p</em> is small for drought conditions.
         </li>
         <li>

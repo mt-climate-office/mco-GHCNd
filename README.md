@@ -193,9 +193,13 @@ Override any of these in `docker-compose.yml` under `environment:`, or pass them
 
 | Spec | Description |
 |------|-------------|
-| `rolling:N` | Last N years from current date (default: `rolling:30`) |
-| `fixed:YYYY:YYYY` | Fixed year range (e.g. `fixed:1991:2020`) |
-| `full` | All years from `START_YEAR` to present |
+| `rolling:N` | The N complete years before the current year (default: `rolling:30`; in 2026 that is 1996–2025) |
+| `fixed:YYYY:YYYY` | Fixed year range (e.g. `fixed:1991:2020`); the current year is dropped if the range covers it |
+| `full` | All years from `START_YEAR` through the year before the current year |
+
+The current year (the year of a station's latest observation) is never part of its own
+reference period: the current value is compared against a distribution built only from
+earlier years.
 
 Multiple specs are comma-separated. Each produces its own set of output columns:
 

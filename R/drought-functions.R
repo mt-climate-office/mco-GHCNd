@@ -77,6 +77,9 @@ hargreaves_samani_daily = function(tmax, tmin, lat_deg, doy) {
 #   For x = 0: p = p_bar_0
 #   SPI = Phi^-1(p)
 
+# ref_dist is the reference sample only (it never contains current_val); the
+# gamma is fit to ref_dist and its CDF evaluated at current_val.
+
 gamma_fit_spi = function(ref_dist, current_val, export_opts = 'SPI',
                          climatology_length = 30, zero_threshold = 0) {
   library(lmomco)
@@ -129,6 +132,8 @@ gamma_fit_spi = function(ref_dist, current_val, export_opts = 'SPI',
 # ---- GLO SPEI ---------------------------------------------------------------
 # Generalized Logistic distribution fit for SPEI (water balance = precip - PET).
 # GLO handles the unbounded, potentially negative water balance values.
+# ref_dist is the reference sample only (it never contains current_val); the
+# GLO is fit to ref_dist and its CDF evaluated at current_val.
 
 glo_fit_spei = function(ref_dist, current_val, export_opts = 'SPEI',
                         climatology_length = 30) {
@@ -160,6 +165,10 @@ glo_fit_spei = function(ref_dist, current_val, export_opts = 'SPEI',
 # Evaporative Demand Drought Index: rank-based index from PET.
 # Positive EDDI = drought (high evaporative demand).
 # Uses Abramowitz & Stegun rational approximation for the inverse normal.
+#
+# ref_dist must NOT contain current_val: the reference years never include
+# the current year (see get_clim_years). current_val is always appended and
+# ranked within the resulting n+1 sample.
 
 nonparam_fit_eddi = function(ref_dist, current_val, climatology_length = 30) {
   C0 = 2.515517
@@ -175,19 +184,9 @@ nonparam_fit_eddi = function(ref_dist, current_val, climatology_length = 30) {
   if (all(is.na(ref_dist))) return(NA)
   if (is.na(current_val)) return(NA)
 
-  # If current_val is the last element of ref_dist (rolling/full case),
-  # preserve original n-sample ranking. Otherwise (fixed-outside-range),
-  # rank current_val within the ref_dist + current_val (n+1) sample.
-  n_ref = length(ref_dist)
-  current_in_ref = (n_ref > 0) && isTRUE(all.equal(ref_dist[n_ref], current_val))
-
-  if (current_in_ref) {
-    sample = ref_dist
-    target_idx = n_ref
-  } else {
-    sample = c(ref_dist, current_val)
-    target_idx = length(sample)
-  }
+  # Rank current_val within the ref_dist + current_val (n+1) sample
+  sample = c(ref_dist, current_val)
+  target_idx = length(sample)
 
   # Rank PET (1 = max evaporative demand)
   rank_1 = rank(-sample)
@@ -213,6 +212,10 @@ nonparam_fit_eddi = function(ref_dist, current_val, climatology_length = 30) {
 
 
 # ---- Simple metrics ----------------------------------------------------------
+# ref_dist is the reference sample only (it never contains current_val).
+# compute_percentile is therefore the fraction of reference years at or below
+# the current value: 0 for a record low, 1 for a tie with or exceedance of the
+# record high.
 
 percent_of_normal = function(ref_dist, current_val, climatology_length = 30) {
   ref_dist = tail(ref_dist, climatology_length)

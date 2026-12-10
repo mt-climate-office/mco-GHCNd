@@ -113,14 +113,32 @@ parse_clim_periods = function(clim_string) {
   })
 }
 
+# Reference years for a climatology period.
+#
+# The current year (the year of the date being evaluated) is never part of
+# its own reference period, in any mode:
+#   rolling:N — the N complete years before the current year
+#               (in 2026, rolling:30 is 1996-2025; on Jan 1 2027 it becomes
+#               1997-2026)
+#   full      — every year from start_year up to the year before the current
+#   fixed:A:B — years A..B, with the current year (and anything later)
+#               dropped if the range reaches it
+# The current-period value is computed separately (compute_current_value) and
+# compared against a reference distribution built only from these years.
+#
+# Returns an integer vector, possibly empty (e.g. full mode when
+# current_year == start_year); callers treat that as "too few years".
 get_clim_years = function(clim_period, current_year, start_year) {
+  current_year = as.integer(current_year)
   if (clim_period$type == "rolling") {
-    seq(current_year - clim_period$n + 1L, current_year)
+    yrs = seq.int(current_year - clim_period$n, length.out = clim_period$n)
   } else if (clim_period$type == "fixed") {
-    seq(clim_period$start, clim_period$end)
+    yrs = seq.int(clim_period$start, clim_period$end)
   } else {
-    seq(start_year, current_year)
+    yrs = seq_len(max(current_year - as.integer(start_year), 0L)) +
+      as.integer(start_year) - 1L
   }
+  as.integer(yrs[yrs < current_year])
 }
 
 # ---- E. GHCNd metadata readers ----------------------------------------------
@@ -252,6 +270,8 @@ rolling_mean_latest = function(x, window, min_obs_frac = 0.8) {
 
 # Extract one aggregated value per reference year for a given DOY and window size.
 # This is the core function for building the climatology vector fed to SPI/SPEI.
+# clim_years comes from get_clim_years() and never contains the current year,
+# so the returned vector never contains the current observation.
 #
 # Arguments:
 #   daily_dt   — data.table with columns: date, value (a single variable)
@@ -266,9 +286,10 @@ rolling_mean_latest = function(x, window, min_obs_frac = 0.8) {
 # Compute the current period value: rolling window of `window` days ending
 # at `ref_date`. This is independent of the climatological reference period
 # and represents the actual "current" observation to be evaluated against
-# the fitted distribution. Required to fix the fixed-period current-value bug
-# where extract_clim_vector's last element is the last in-range anchor (e.g.
-# 2020 for fixed:1991:2020), not the actual current observation.
+# the fitted distribution. The current value is never an element of the
+# reference vector (extract_clim_vector's last element is the last reference
+# year, e.g. 2025 for rolling:30 in 2026 or 2020 for fixed:1991:2020), so it
+# must always be computed here rather than read from that vector.
 compute_current_value = function(daily_dt, ref_date, window,
                                   agg_fn = sum, min_obs_frac = 0.8) {
   start_date = ref_date - window + 1L
