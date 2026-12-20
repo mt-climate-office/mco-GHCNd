@@ -36,4 +36,12 @@ terraform {
 provider "aws" {
   region  = var.aws_region
   profile = var.aws_profile
+
+  # Cost tags (mco-aws asset catalog). common_tags is unchanged.
+  default_tags {
+    tags = {
+      Stack     = "mco-ghcnd"
+      IndexCode = var.index_code
+    }
+  }
 }
